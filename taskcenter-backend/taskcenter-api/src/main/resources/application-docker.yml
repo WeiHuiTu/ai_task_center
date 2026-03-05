@@ -1,0 +1,8 @@
+# Docker 环境配置文件
+spring:
+  data:
+    neo4j:
+      uri: bolt://neo4j:7687
+      authentication:
+        username: neo4j
+        password: neo4j123

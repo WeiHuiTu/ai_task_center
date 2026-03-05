@@ -1,0 +1,63 @@
+# Spring Boot 配置文件
+spring:
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:default}
+  application:
+    name: taskcenter-backend
+
+server:
+  port: 8080
+
+# Actuator 配置
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus,env,loggers,threaddump,heapdump
+      base-path: /actuator
+  endpoint:
+    health:
+      show-details: always
+      show-components: always
+    metrics:
+      enabled: true
+    prometheus:
+      enabled: true
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+    tags:
+      application: ${spring.application.name}
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+      percentiles:
+        http.server.requests: 0.5,0.95,0.99
+    web:
+      server:
+        request:
+          autotime:
+            enabled: true
+  health:
+    defaults:
+      enabled: true
+    redis:
+      enabled: false
+    mongo:
+      enabled: false
+
+# Spring Data Neo4j 配置
+spring.data.neo4j:
+  repositories:
+    dynamic-queries:
+      enable: true
+
+# 日志配置
+logging:
+  level:
+    com.taskcenter: INFO
+    org.springframework.data.neo4j: INFO
+    org.neo4j: WARN
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} - %msg%n"

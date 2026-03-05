@@ -1,0 +1,111 @@
+services:
+  # Neo4j 图数据库
+  neo4j:
+    image: neo4j:5.15-community
+    container_name: taskcenter-neo4j
+    restart: unless-stopped
+    ports:
+      - "17474:7474"  # HTTP (Neo4j Browser) - 映射到宿主机 17474
+      - "17687:7687"  # Bolt (驱动连接) - 映射到宿主机 17687
+    environment:
+      NEO4J_AUTH: neo4j/neo4j123
+      NEO4J_dbms_memory_heap_max__size: 512M
+      NEO4J_dbms_memory_pagecache_size: 256M
+      # 设置UTF-8字符集
+      LANG: C.UTF-8
+      LC_ALL: C.UTF-8
+      NEO4J_dbms_default__database: neo4j
+    volumes:
+      - neo4j_data:/data
+      - neo4j_logs:/logs
+      - neo4j_plugins:/plugins
+      - ./init-neo4j.cypher:/scripts/init-neo4j.cypher:ro
+    networks:
+      - taskcenter-network
+    healthcheck:
+      test: ["CMD", "cypher-shell", "-u", "neo4j", "-p", "neo4j123", "RETURN 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 1G
+        reservations:
+          cpus: '0.5'
+          memory: 512M
+
+  # 后端服务
+  backend:
+    build:
+      context: ./taskcenter-backend
+      dockerfile: Dockerfile
+    container_name: taskcenter-backend
+    restart: unless-stopped
+    ports:
+      - "8180:8080"
+    environment:
+      # Neo4j 连接配置
+      SPRING_NEO4J_URI: bolt://neo4j:7687
+      SPRING_NEO4J_AUTHENTICATION_USERNAME: neo4j
+      SPRING_NEO4J_AUTHENTICATION_PASSWORD: neo4j123
+      SPRING_PROFILES_ACTIVE: docker
+      JAVA_OPTS: "-Xms512m -Xmx1024m"
+    depends_on:
+      neo4j:
+        condition: service_healthy
+    networks:
+      - taskcenter-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 90s
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 1G
+        reservations:
+          cpus: '0.5'
+          memory: 512M
+
+  # 前端服务
+  frontend:
+    build:
+      context: ./taskcenter-frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: /api
+    container_name: taskcenter-frontend
+    restart: unless-stopped
+    ports:
+      - "8181:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - taskcenter-network
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 256M
+        reservations:
+          cpus: '0.25'
+          memory: 128M
+
+volumes:
+  neo4j_data:
+    driver: local
+  neo4j_logs:
+    driver: local
+  neo4j_plugins:
+    driver: local
+
+networks:
+  taskcenter-network:
+    driver: bridge

@@ -1,0 +1,45 @@
+# Prometheus 配置示例
+# 用于监控 TaskCenter 应用
+
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    monitor: 'taskcenter-monitor'
+
+# 告警规则文件
+rule_files:
+  # - "alert_rules.yml"
+
+# 抓取配置
+scrape_configs:
+  # TaskCenter 后端监控
+  - job_name: 'taskcenter-backend'
+    metrics_path: '/actuator/prometheus'
+    static_configs:
+      - targets:
+          - 'localhost:8180'  # Docker 环境
+          # - 'localhost:8080'  # 本地开发环境
+          # - 'taskcenter-backend:8080'  # Docker 内部网络
+        labels:
+          application: 'taskcenter'
+          environment: 'development'
+
+  # Spring Boot Actuator 自定义指标
+  - job_name: 'taskcenter-actuator'
+    metrics_path: '/actuator/metrics'
+    static_configs:
+      - targets:
+          - 'localhost:8180'  # Docker 环境
+          # - 'localhost:8080'  # 本地开发环境
+        labels:
+          application: 'taskcenter'
+          component: 'actuator'
+
+  # Neo4j 监控（如果启用了 Neo4j metrics）
+  # - job_name: 'neo4j'
+  #   static_configs:
+  #     - targets:
+  #         - 'localhost:2004'
+  #       labels:
+  #         database: 'neo4j'
