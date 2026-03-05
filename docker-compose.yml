@@ -19,7 +19,6 @@ services:
       - neo4j_data:/data
       - neo4j_logs:/logs
       - neo4j_plugins:/plugins
-      - ./init-neo4j.cypher:/scripts/init-neo4j.cypher:ro
     networks:
       - taskcenter-network
     healthcheck:

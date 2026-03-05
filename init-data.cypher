@@ -233,9 +233,15 @@ MATCH (qaOpsManager:User {userId: 'qa-ops-manager-001'})
 MATCH (qaEngineer:User {userId: 'qa-engineer-001'})
 MATCH (devopsEngineer:User {userId: 'devops-engineer-001'})
 CREATE (qaEngineer)-[:MANAGED_BY]->(qaOpsManager)
-CREATE (devopsEngine)-[:MANAGED_BY]->(qaOpsManager)
 CREATE (qaOpsManager)-[:MANAGES]->(qaEngineer)
+CREATE (devopsEngine)-[:MANAGED_BY]->(qaOpsManager)
 CREATE (qaOpsManager)-[:MANAGES]->(devopsEngine);
+
+// 验证部署运维工程师的管理关系（确保已创建）
+MATCH (devopsEngineer:User {userId: 'devops-engineer-001'})
+MATCH (qaOpsManager:User {userId: 'qa-ops-manager-001'})
+MERGE (devopsEngineer)-[:MANAGED_BY]->(qaOpsManager)
+MERGE (qaOpsManager)-[:MANAGES]->(devopsEngineer);
 
 // ========================================
 // 3. 创建任务数据
